@@ -41,10 +41,9 @@ select_permissions:
   - role: user
     permission:
       columns:
-        - config
         - created_at
-        - type
         - id
+        - type
         - workflow_id
       filter:
         workflow:

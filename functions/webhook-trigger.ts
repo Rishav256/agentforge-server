@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { adminGraphQL } from './_lib/hasura';
 import { actionError } from './_lib/actionError';
 import { startWorkflowRun } from './_lib/startRun';
@@ -13,6 +14,14 @@ const GET_TRIGGER = `
     }
   }
 `;
+
+function secretMatches(provided: string, storedHash: unknown): boolean {
+  if (typeof storedHash !== 'string') return false;
+  const providedDigest = createHash('sha256').update(provided).digest();
+  const expectedDigest = Buffer.from(storedHash, 'hex');
+  if (expectedDigest.length !== providedDigest.length) return false;
+  return timingSafeEqual(providedDigest, expectedDigest);
+}
 
 export default async function handler(req: Request, res: Response) {
   try {
@@ -32,8 +41,7 @@ export default async function handler(req: Request, res: Response) {
     if (trigger.type !== 'webhook')
       return actionError(res, 400, 'Trigger is not a webhook type');
 
-    const expectedSecret = trigger.config?.secret;
-    if (!expectedSecret || secret !== expectedSecret) {
+    if (!secretMatches(secret, trigger.config?.secretHash)) {
       return actionError(res, 401, 'Invalid secret');
     }
 
