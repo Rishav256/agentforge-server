@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { adminGraphQL } from './_lib/hasura';
 import { actionError } from './_lib/actionError';
 import { startWorkflowRun } from './_lib/startRun';
+import { isFromHasura } from './_lib/verifyHasura';
 
 const GET_WORKFLOW_AND_MEMBERSHIP = `
   query GetWorkflowAndMembership($workflow_id: uuid!, $user_id: uuid!) {
@@ -18,6 +19,8 @@ export default async function handler(req: Request, res: Response) {
   try {
     if (req.method !== 'POST')
       return actionError(res, 405, 'Method not allowed');
+
+    if (!isFromHasura(req)) return actionError(res, 401, 'Unauthorized');
 
     const { input, session_variables } = req.body;
     const userId = session_variables?.['x-hasura-user-id'];

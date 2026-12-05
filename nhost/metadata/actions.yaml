@@ -3,6 +3,9 @@ actions:
     definition:
       kind: synchronous
       handler: '{{ACTION_BASE_URL}}/approve-step'
+      headers:
+        - name: nhost-webhook-secret
+          value_from_env: NHOST_WEBHOOK_SECRET
       timeout: 120
     permissions:
       - role: user
@@ -11,6 +14,9 @@ actions:
     definition:
       kind: synchronous
       handler: '{{ACTION_BASE_URL}}/trigger-workflow-run'
+      headers:
+        - name: nhost-webhook-secret
+          value_from_env: NHOST_WEBHOOK_SECRET
       timeout: 120
     permissions:
       - role: user
