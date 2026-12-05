@@ -1,4 +1,5 @@
 import { adminGraphQL } from './hasura';
+import { assertPublicUrl } from './safeUrl';
 interface StepExecutionResult {
   output: Record<string, any>;
   nextStepOrder?: number;
@@ -89,6 +90,7 @@ async function executeHttpRequest(
   }
 
   const interpolatedUrl = interpolate(url, context.previousOutput);
+  await assertPublicUrl(interpolatedUrl);
 
   let requestBody: string | undefined;
   if (body !== undefined) {
@@ -109,6 +111,7 @@ async function executeHttpRequest(
       headers: headers ?? {},
       body: requestBody,
       signal: controller.signal,
+      redirect: 'manual',
     });
   } catch (err: any) {
     if (err.name === 'AbortError') {
