@@ -1,0 +1,6 @@
+[
+  { "op": "test", "path": "/global/environment/0/name", "value": "ACTION_BASE_URL" },
+  { "op": "replace", "path": "/global/environment/0/value", "value": "https://kfuwqlexommcpnvscajr.functions.ap-south-1.nhost.run/v1" },
+  { "op": "replace", "path": "/hasura/settings/devMode", "value": false },
+  { "op": "replace", "path": "/auth/misc/concealErrors", "value": true }
+]
