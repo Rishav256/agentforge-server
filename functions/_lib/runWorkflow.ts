@@ -151,12 +151,13 @@ export async function runWorkflowLoop(params: {
 
     if (jumpTo != null) {
       const targetIndex = steps.findIndex((s) => s.step_order === jumpTo);
-      if (targetIndex === -1) {
+      // forward-only: also covers a missing target (-1) and prevents loops
+      if (targetIndex <= i) {
         await adminGraphQL(FAIL_RUN, { workflow_run_id: workflowRunId });
         return {
           status: 'failed',
           failedAtStep: step.id,
-          error: `conditional_branch target step_order ${jumpTo} not found`,
+          error: `conditional_branch target step_order ${jumpTo} is missing or not ahead of this step`,
         };
       }
       i = targetIndex - 1;
