@@ -16,16 +16,6 @@ array_relationships:
         table:
           name: workflows
           schema: public
-insert_permissions:
-  - role: user
-    permission:
-      check: {}
-      set:
-        created_by: x-hasura-User-Id
-      columns:
-        - name
-        - quota_limit
-    comment: ""
 select_permissions:
   - role: user
     permission:
@@ -47,7 +37,6 @@ update_permissions:
     permission:
       columns:
         - name
-        - quota_limit
       filter:
         org_members:
           role:
