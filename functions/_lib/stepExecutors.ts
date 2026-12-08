@@ -5,12 +5,25 @@ interface StepExecutionResult {
   nextStepOrder?: number;
 }
 
-function interpolate(template: string, previousOutput: any): string {
-  const outputStr =
-    typeof previousOutput === 'string'
-      ? previousOutput
-      : JSON.stringify(previousOutput ?? '');
-  return template.replace(/\{\{previousOutput\}\}/g, outputStr);
+const TEMPLATE_RE = /\{\{\s*previousOutput((?:\.[A-Za-z0-9_]+)*)\s*\}\}/g;
+
+export function interpolate(template: string, previousOutput: any): string {
+  return template.replace(TEMPLATE_RE, (_match, path: string) => {
+    let value = previousOutput;
+    if (path) {
+      for (const key of path.slice(1).split('.')) {
+        if (
+          value === null ||
+          typeof value !== 'object' ||
+          !Object.prototype.hasOwnProperty.call(value, key)
+        ) {
+          throw new Error(`Template field not found: previousOutput${path}`);
+        }
+        value = value[key];
+      }
+    }
+    return typeof value === 'string' ? value : JSON.stringify(value ?? '');
+  });
 }
 
 interface LlmCallResult {
