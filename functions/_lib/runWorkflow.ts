@@ -62,9 +62,8 @@ const FAIL_RUN = `
 `;
 
 const COMPLETE_RUN = `
-  mutation CompleteRun($workflow_run_id: uuid!, $org_id: uuid!) {
+  mutation CompleteRun($workflow_run_id: uuid!) {
     update_workflow_runs_by_pk(pk_columns: { id: $workflow_run_id }, _set: { status: "completed", completed_at: "now()" }) { id }
-    update_organizations_by_pk(pk_columns: { id: $org_id }, _inc: { quota_used: 1 }) { id }
   }
 `;
 
@@ -75,7 +74,7 @@ export async function runWorkflowLoop(params: {
   fromStepOrder: number;
   previousOutput?: any;
 }) {
-  const { workflowId, workflowRunId, orgId, fromStepOrder } = params;
+  const { workflowId, workflowRunId, fromStepOrder } = params;
   let previousOutput = params.previousOutput ?? null;
 
   const { workflow_steps: steps } = await adminGraphQL<{
@@ -164,9 +163,6 @@ export async function runWorkflowLoop(params: {
     }
   }
 
-  await adminGraphQL(COMPLETE_RUN, {
-    workflow_run_id: workflowRunId,
-    org_id: orgId,
-  });
+  await adminGraphQL(COMPLETE_RUN, { workflow_run_id: workflowRunId });
   return { status: 'completed' };
 }

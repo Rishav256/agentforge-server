@@ -31,6 +31,21 @@ const CREATE_RUN = `
   }
 `;
 
+const RESERVE_QUOTA = `
+  mutation ReserveQuota($org_id: uuid!, $quota_limit: Int!) {
+    update_organizations(
+      where: { id: { _eq: $org_id }, quota_used: { _lt: $quota_limit } }
+      _inc: { quota_used: 1 }
+    ) { affected_rows }
+  }
+`;
+
+const RELEASE_QUOTA = `
+  mutation ReleaseQuota($org_id: uuid!) {
+    update_organizations_by_pk(pk_columns: { id: $org_id }, _inc: { quota_used: -1 }) { id }
+  }
+`;
+
 export type StartRunOutcome =
   | { ok: true; runId: string; status: string }
   | { ok: false; status: number; message: string };
@@ -66,14 +81,29 @@ export async function startWorkflowRun(params: {
     };
   }
 
-  const { insert_workflow_runs_one: run } = await adminGraphQL<any>(
-    CREATE_RUN,
-    {
+  // Reserve quota atomically: the WHERE is re-checked under the row lock,
+  // so two concurrent requests cannot both take the last slot.
+  const reserved = await adminGraphQL<any>(RESERVE_QUOTA, {
+    org_id: workflow.org_id,
+    quota_limit,
+  });
+  if (reserved.update_organizations.affected_rows === 0) {
+    return { ok: false, status: 429, message: 'Organization quota exhausted' };
+  }
+
+  let run: { id: string };
+  try {
+    const created = await adminGraphQL<any>(CREATE_RUN, {
       workflow_id: workflowId,
       triggered_by: triggeredBy ?? null,
       trigger_type: triggerType,
-    },
-  );
+    });
+    run = created.insert_workflow_runs_one;
+  } catch (err) {
+    // run was never created, so give the reserved slot back
+    await adminGraphQL(RELEASE_QUOTA, { org_id: workflow.org_id });
+    throw err;
+  }
 
   const result = await runWorkflowLoop({
     workflowId,
