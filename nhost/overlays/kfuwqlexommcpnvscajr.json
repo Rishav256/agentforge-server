@@ -10,6 +10,16 @@
     "value": "https://kfuwqlexommcpnvscajr.functions.ap-south-1.nhost.run/v1"
   },
   { "op": "replace", "path": "/hasura/settings/devMode", "value": false },
+  {
+    "op": "replace",
+    "path": "/hasura/settings/corsDomain",
+    "value": ["https://agentforge-web-delta.vercel.app", "https://app.nhost.io"]
+  },
   { "op": "replace", "path": "/auth/misc/concealErrors", "value": true },
-  { "op": "replace", "path": "/auth/signUp/enabled", "value": false }
+  { "op": "replace", "path": "/auth/signUp/enabled", "value": false },
+  {
+    "op": "replace",
+    "path": "/auth/redirections/clientUrl",
+    "value": "https://agentforge-web-delta.vercel.app"
+  }
 ]
